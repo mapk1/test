@@ -63,7 +63,6 @@ document.addEventListener('DOMContentLoaded', () => {
     let bluetoothDevice = null;
     let bluetoothCharacteristic = null;
     
-    // Default UUIDs
     let SERVICE_UUID = '000018f0-0000-1000-8000-00805f9b34fb';
     let CHAR_UUID = '00002af1-0000-1000-8000-00805f9b34fb';
     const FALLBACK_SERVICE = 'e7810a71-73ae-499d-8c15-faa9aef0c3f2';
@@ -147,8 +146,6 @@ document.addEventListener('DOMContentLoaded', () => {
     async function autoReconnect() {
         if (!navigator.bluetooth) return;
         const lastPrinterId = localStorage.getItem('last_printer_id');
-        const lastPrinterName = localStorage.getItem('last_printer_name');
-        
         if (lastPrinterId) {
             try {
                 const devices = await navigator.bluetooth.getDevices();
@@ -169,7 +166,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (navigator.bluetooth) autoReconnect();
     btnReconnect.addEventListener('click', autoReconnect);
 
-    // --- 5. FUNGSI CETAK STRUK (PERBAIKAN) ---
+    // --- 5. FUNGSI CETAK STRUK (SUPER AMAN) ---
     printBtn.addEventListener('click', async () => {
         if (!bluetoothCharacteristic) return showToast('Printer belum terhubung!');
         
@@ -179,43 +176,35 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             printBtn.disabled = true;
             printBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Mencetak...';
+            connectBtn.disabled = true; // Cegah tombol putus saat mencetak
 
             const encoder = new TextEncoder();
-            
-            // Perintah ESC/POS Dasar
             const ESC = 0x1B;
             const LF = 0x0A;
-            
-            // 1. Inisialisasi Printer (ESC @)
-            const initCmd = new Uint8Array([ESC, 0x40]); 
-            
-            // 2. Rata Kiri (ESC a 0)
-            const alignLeft = new Uint8Array([ESC, 0x61, 0x00]); 
 
-            // 3. Teks yang akan dicetak
-            const textData = encoder.encode(text);
-            
-            // 4. Line Feed (Tarik kertas 3 baris ke bawah, TANPA PERINTAH CUT)
-            const feedLines = new Uint8Array([LF, LF, LF]); 
+            // 1. Kirim perintah Inisialisasi (ESC @)
+            await bluetoothCharacteristic.writeValue(new Uint8Array([ESC, 0x40]));
+            await new Promise(r => setTimeout(r, 100)); // Jeda 100ms
 
-            // Gabungkan semua data array
-            const dataLength = initCmd.length + alignLeft.length + textData.length + feedLines.length;
-            const data = new Uint8Array(dataLength);
-            
-            let offset = 0;
-            data.set(initCmd, offset); offset += initCmd.length;
-            data.set(alignLeft, offset); offset += alignLeft.length;
-            data.set(textData, offset); offset += textData.length;
-            data.set(feedLines, offset);
+            // 2. Pecah teks menjadi baris-baris
+            const lines = text.split('\n');
 
-            // Kirim data per chunk (Ukuran 128 byte)
-            const CHUNK_SIZE = 128;
-            for (let i = 0; i < data.length; i += CHUNK_SIZE) {
-                const chunk = data.slice(i, i + CHUNK_SIZE);
-                await bluetoothCharacteristic.writeValue(chunk);
-                // Jeda 20ms agar printer tidak kewalahan
-                await new Promise(r => setTimeout(r, 20)); 
+            // 3. Kirim baris demi baris
+            for (let i = 0; i < lines.length; i++) {
+                // Tambahkan Line Feed (Enter) di akhir setiap baris
+                const lineData = encoder.encode(lines[i] + '\n');
+                
+                // Kirim baris ini
+                await bluetoothCharacteristic.writeValue(lineData);
+                
+                // Jeda antar baris (Sangat penting untuk printer murah)
+                // 50ms = 0.05 detik. Jika masih error, naikkan jadi 100.
+                await new Promise(r => setTimeout(r, 50)); 
             }
+
+            // 4. Tarik kertas ke bawah (4 baris kosong) agar mudah disobek
+            const feedData = encoder.encode('\n\n\n\n');
+            await bluetoothCharacteristic.writeValue(feedData);
 
             showToast('Struk Berhasil Dicetak! 🖨️');
         } catch (error) {
@@ -223,6 +212,7 @@ document.addEventListener('DOMContentLoaded', () => {
             showToast('Gagal Cetak: ' + error.message);
         } finally {
             printBtn.disabled = false;
+            connectBtn.disabled = false;
             printBtn.innerHTML = '<i class="fas fa-print"></i> Cetak Struk';
         }
     });
