@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PP8print - Thermal Printer</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <div class="logo-container">
+            <div class="logo-icon"><i class="fas fa-print"></i></div>
+            <h1>PP8print</h1>
+        </div>
+        <button id="menu-btn" aria-label="Menu"><i class="fas fa-bars"></i></button>
+    </header>
+
+    <!-- Sidebar -->
+    <div id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+            <h2>Menu Utama</h2>
+            <button id="close-btn"><i class="fas fa-times"></i></button>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="#" class="active"><i class="fas fa-home"></i> Beranda</a></li>
+            <li><a href="#"><i class="fas fa-pen"></i> Editor Teks</a></li>
+            <li><a href="#"><i class="fas fa-file-alt"></i> File Teks</a></li>
+            <li><a href="#"><i class="fas fa-file-pdf"></i> PDF</a></li>
+            <li><a href="#"><i class="fas fa-image"></i> Gambar</a></li>
+            <li><a href="#" id="nav-settings"><i class="fas fa-cog"></i> Pengaturan</a></li>
+        </ul>
+    </div>
+    <div id="overlay" class="overlay"></div>
+
+    <!-- Main Content -->
+    <main>
+        <!-- Alert Browser Tidak Support -->
+        <div id="browser-alert" class="alert-box" style="display: none;">
+            <i class="fas fa-exclamation-triangle"></i>
+            <p><b>Web Bluetooth Tidak Didukung!</b><br>Buka link ini menggunakan aplikasi <b>Google Chrome</b> asli. Jangan gunakan WebView atau browser bawaan aplikasi.</p>
+        </div>
+
+        <!-- Status Card -->
+        <div class="status-card">
+            <div class="status-indicator">
+                <div id="status-dot" class="dot offline"></div>
+                <span id="status-text">Mengecek Printer...</span>
+            </div>
+            <button id="btn-reconnect" class="btn-small" style="display: none;" title="Coba Sambung Ulang"><i class="fas fa-sync"></i></button>
+        </div>
+
+        <!-- Grid Menu -->
+        <div class="grid-menu">
+            <button class="grid-item" data-menu="Beranda"><i class="fas fa-home"></i><span>Beranda</span></button>
+            <button class="grid-item" data-menu="Editor Teks"><i class="fas fa-pen"></i><span>Editor Teks</span></button>
+            <button class="grid-item" data-menu="File Teks"><i class="fas fa-file-alt"></i><span>File Teks</span></button>
+            <button class="grid-item" data-menu="PDF"><i class="fas fa-file-pdf"></i><span>PDF</span></button>
+            <button class="grid-item" data-menu="Gambar"><i class="fas fa-image"></i><span>Gambar</span></button>
+            <button class="grid-item" id="grid-settings"><i class="fas fa-cog"></i><span>Pengaturan</span></button>
+        </div>
+
+        <!-- Print Area -->
+        <div class="print-card">
+            <h3><i class="fas fa-keyboard"></i> Test Print</h3>
+            <textarea id="print-text" placeholder="Ketik struk yang ingin dicetak di sini...">--------------------------------
+        TOKO ANDA
+   Jl. Raya No. 123, Kota
+--------------------------------
+Item 1            Rp 10.000
+Item 2            Rp 20.000
+--------------------------------
+TOTAL             Rp 30.000
+
+Terima Kasih!</textarea>
+            
+            <div class="btn-group">
+                <button id="connect-btn" class="btn btn-primary">
+                    <i class="fas fa-bluetooth"></i> Hubungkan
+                </button>
+                <button id="print-btn" class="btn btn-secondary" disabled>
+                    <i class="fas fa-print"></i> Cetak Struk
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL PENGATURAN -->
+    <div id="settings-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-cog"></i> Pengaturan</h2>
+                <button id="close-settings" class="close-modal"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Ukuran Kertas</label>
+                    <select id="paper-size">
+                        <option value="58">58mm (Standar)</option>
+                        <option value="80">80mm (Lebar)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Service UUID (Kosongkan jika ragu)</label>
+                    <input type="text" id="custom-service-uuid" placeholder="000018f0-0000...">
+                </div>
+                <div class="form-group">
+                    <label>Characteristic UUID</label>
+                    <input type="text" id="custom-char-uuid" placeholder="00002af1-0000...">
+                </div>
+                <button id="save-settings" class="btn btn-primary" style="margin-top: 15px;">Simpan Pengaturan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast">Pesan</div>
+
+    <script src="script.js"></script>
+</body>
+</html>
