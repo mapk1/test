@@ -1,6 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
     // --- 1. CEK DUKUNGAN BROWSER ---
-    // Jika Web Bluetooth tidak ada (buka di WebView/localhost tanpa setting)
     if (!navigator.bluetooth) {
         document.getElementById('browser-alert').style.display = 'flex';
         document.getElementById('connect-btn').disabled = true;
@@ -147,7 +146,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function autoReconnect() {
         if (!navigator.bluetooth) return;
-        
         const lastPrinterId = localStorage.getItem('last_printer_id');
         const lastPrinterName = localStorage.getItem('last_printer_name');
         
@@ -155,15 +153,12 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const devices = await navigator.bluetooth.getDevices();
                 const savedDevice = devices.find(d => d.id === lastPrinterId);
-                
                 if (savedDevice) {
-                    showToast(`Menyambungkan ulang ke ${lastPrinterName}...`);
                     await connectPrinter(savedDevice);
                 } else {
                     updateConnectionUI(false);
                 }
             } catch (e) {
-                console.log("Auto reconnect gagal:", e);
                 updateConnectionUI(false);
             }
         } else {
@@ -171,14 +166,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Jalankan pengecekan awal
-    if (navigator.bluetooth) {
-        autoReconnect();
-    }
-
+    if (navigator.bluetooth) autoReconnect();
     btnReconnect.addEventListener('click', autoReconnect);
 
-    // --- 5. FUNGSI CETAK STRUK (ESC/POS) ---
+    // --- 5. FUNGSI CETAK STRUK (PERBAIKAN) ---
     printBtn.addEventListener('click', async () => {
         if (!bluetoothCharacteristic) return showToast('Printer belum terhubung!');
         
@@ -191,35 +182,38 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const encoder = new TextEncoder();
             
-            // Perintah ESC/POS
+            // Perintah ESC/POS Dasar
             const ESC = 0x1B;
-            const GS = 0x1D;
             const LF = 0x0A;
             
-            const initCmd = new Uint8Array([ESC, 0x40]); // Initialize Printer
-            const alignLeft = new Uint8Array([ESC, 0x61, 0x00]); // Rata Kiri
+            // 1. Inisialisasi Printer (ESC @)
+            const initCmd = new Uint8Array([ESC, 0x40]); 
             
-            // Perintah Potong Kertas Otomatis (Feed 4 lines + Cut)
-            const feedCut = new Uint8Array([LF, LF, LF, LF, GS, 0x56, 0x41, 0x10]); 
+            // 2. Rata Kiri (ESC a 0)
+            const alignLeft = new Uint8Array([ESC, 0x61, 0x00]); 
 
+            // 3. Teks yang akan dicetak
             const textData = encoder.encode(text);
             
+            // 4. Line Feed (Tarik kertas 3 baris ke bawah, TANPA PERINTAH CUT)
+            const feedLines = new Uint8Array([LF, LF, LF]); 
+
             // Gabungkan semua data array
-            const dataLength = initCmd.length + alignLeft.length + textData.length + feedCut.length;
+            const dataLength = initCmd.length + alignLeft.length + textData.length + feedLines.length;
             const data = new Uint8Array(dataLength);
             
             let offset = 0;
             data.set(initCmd, offset); offset += initCmd.length;
             data.set(alignLeft, offset); offset += alignLeft.length;
             data.set(textData, offset); offset += textData.length;
-            data.set(feedCut, offset);
+            data.set(feedLines, offset);
 
-            // Kirim data per chunk (Ukuran 100 byte lebih cepat tapi aman)
-            const CHUNK_SIZE = 100;
+            // Kirim data per chunk (Ukuran 128 byte)
+            const CHUNK_SIZE = 128;
             for (let i = 0; i < data.length; i += CHUNK_SIZE) {
                 const chunk = data.slice(i, i + CHUNK_SIZE);
                 await bluetoothCharacteristic.writeValue(chunk);
-                // Jeda 20ms agar buffer printer tidak penuh
+                // Jeda 20ms agar printer tidak kewalahan
                 await new Promise(r => setTimeout(r, 20)); 
             }
 
